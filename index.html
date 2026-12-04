@@ -100,6 +100,22 @@ kbd{font:600 13px Rajdhani;border:1px solid #ffffff33;border-radius:5px;padding:
 .gem.pl{border-width:5px;border-style:double}.gem.vd{background:#14061f}.gem.vd::after{background:#fff;box-shadow:0 0 12px #b98cff}
 @media(max-width:600px){#wv .t{font-size:34px}.bl{bottom:112px}.card{padding:12px}.roster div{width:78px}}
 @media(prefers-reduced-motion:reduce){.fresh .card,#ban.go{animation-duration:.01s}}
+
+/* ADMIN (testing only) */
+#admin{position:fixed;top:44px;right:12px;z-index:60;width:290px;max-height:calc(100vh - 60px);overflow:auto;background:#0b0f1aee;border:1px solid #7fe3ff55;border-radius:10px;box-shadow:0 0 24px #7fe3ff33;padding:10px 12px;font:500 13px Inter,system-ui,sans-serif;color:#dfe7f5;display:none}
+#admin.on{display:block}
+#admin h4{margin:0 0 6px;font:700 14px Rajdhani,sans-serif;letter-spacing:.12em;color:#7fe3ff;display:flex;justify-content:space-between;align-items:center}
+#admin h5{margin:10px 0 4px;font:600 11px Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#8a96b0}
+#admin .r{display:flex;gap:6px;align-items:center;margin:4px 0}
+#admin .r label{flex:1;color:#aab4c8}
+#admin input[type=number]{width:72px;background:#141a2a;border:1px solid #2a3450;color:#fff;border-radius:5px;padding:3px 5px}
+#admin input[type=range]{flex:1}
+#admin select{flex:1;min-width:0;background:#141a2a;border:1px solid #2a3450;color:#fff;border-radius:5px;padding:3px}
+#admin button{background:#18213a;border:1px solid #33416a;color:#dfe7f5;border-radius:5px;padding:4px 8px;cursor:pointer;font:600 12px Inter,sans-serif}
+#admin button:hover{border-color:#7fe3ff;color:#fff}
+#admin button.on{background:#7fe3ff;color:#06101c;border-color:#7fe3ff}
+#admin .g{display:flex;flex-wrap:wrap;gap:5px}
+#admin .note{color:#ffb020;font-size:11px;min-height:14px;margin-top:6px}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
@@ -107,8 +123,27 @@ kbd{font:600 13px Rajdhani;border:1px solid #ffffff33;border-radius:5px;padding:
   <div id="wv"><div class="n">WAVE 1</div><div class="t">20</div></div>
   <div id="bossbar"><div class="r"></div><div class="bar"><i></i></div></div>
   <div class="bl"><div class="slots" id="hudRunes"></div><div class="slots" id="hudWeps"></div></div>
-  <div id="mute">M · sound on</div>
+  <div id="mute">N · sound on</div>
 </div>
+<div id="admin"><h4>ADMIN PANEL <button data-a="close">M · close</button></h4>
+<h5>Wave</h5>
+<div class="r"><label>Jump to wave</label><input type="number" id="aWave" min="1" value="10"><button data-a="wave">Go</button></div>
+<div class="g"><button data-a="skip">Skip wave</button><button data-a="killall">Kill all</button><button data-a="mini">Spawn miniboss</button></div>
+<h5>Game speed <span id="aSpdV">1×</span></h5>
+<div class="r"><input type="range" id="aSpd" min="0.25" max="4" step="0.25" value="1"><button data-a="spd1">1×</button></div>
+<h5>Coins</h5>
+<div class="g"><button data-a="c100">+100</button><button data-a="c1000">+1,000</button><button data-a="c10000">+10,000</button></div>
+<h5>Player</h5>
+<div class="g"><button data-a="god" id="aGod">God mode: off</button><button data-a="heal">Full heal</button></div>
+<div class="r"><label>Damage ×</label><input type="number" step="0.5" data-s="dmgMul"></div>
+<div class="r"><label>Fire rate ×</label><input type="number" step="0.25" data-s="rateMul"></div>
+<div class="r"><label>Move speed</label><input type="number" step="20" data-s="speed"></div>
+<div class="r"><label>Max HP</label><input type="number" step="10" data-s="maxHp"></div>
+<div class="r"><label>Crit chance</label><input type="number" step="0.05" data-s="crit"></div>
+<h5>Give</h5>
+<div class="r"><select id="aItem"></select><button data-a="item">Item</button></div>
+<div class="r"><select id="aWep"></select><button data-a="wep">Weapon</button></div>
+<div class="note" id="aNote"></div></div>
 <button id="dashBtn">DASH</button>
 <div id="ban"><div class="a"></div><div class="b"></div></div>
 
@@ -119,7 +154,7 @@ kbd{font:600 13px Rajdhani;border:1px solid #ffffff33;border-radius:5px;padding:
   <div class="diffs" id="diffs"></div><p id="diffNote"></p>
   <h3>Choose your armament</h3>
   <div class="load" id="load"></div>
-  <div class="keys"><span><kbd>WASD</kbd> move</span><span><kbd>Space</kbd>/<kbd>Shift</kbd> dash</span><span><kbd>Esc</kbd> pause</span><span><kbd>M</kbd> mute</span><span>Touch: drag to move, tap DASH</span></div>
+  <div class="keys"><span><kbd>WASD</kbd> move</span><span><kbd>Space</kbd>/<kbd>Shift</kbd> dash</span><span><kbd>Esc</kbd> pause</span><span><kbd>N</kbd> mute</span><span><kbd>M</kbd> admin</span><span>Touch: drag to move, tap DASH</span></div>
   <div class="row"><button class="btn ghost" id="toSanctum">Sanctum · <span id="echoN">0</span> echoes</button></div>
   <h3>The host</h3>
   <div class="roster" id="roster"></div>
@@ -417,6 +452,7 @@ function blast(x,y,r,toPlayer){ // martyr detonation
   for(const o of enemies)if(!o.dead&&o.t!=='martyr'&&o.born<=0&&Math.hypot(o.x-x,o.y-y)<r+o.r)hit(o,12*(1+wave*.15),{noCrit:true});
 }
 function hurt(d,src){
+  if(adm.god)return;
   if(P.inv>0||P.dashT>0||state!=='play'||P.dead)return;
   if(it.aegis&&P.aegisT<=0){P.aegisT=Math.max(5,12-2*(it.aegis-1));P.inv=.5;ring(P.x,P.y,'#7fe3ff',60,.4,5);sparks(P.x,P.y,'#ffffff',10,300);txt(P.x,P.y-30,'Blocked','#7fe3ff',18);return;}
   d=Math.max(1,Math.round(d*S.edmg)-S.armor);P.hp-=d;P.inv=.7;P.flash=.12;P.hurtT=.5;shake=Math.max(shake,12);hitstop=Math.max(hitstop,.05);SFX.hurt();
@@ -463,11 +499,13 @@ function bolt(x1,y1,x2,y2,col){const pts=[],n=7;for(let i=0;i<=n;i++){const t=i/
 /* ---------- input ---------- */
 const keys={};
 addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('#admin')){if(e.code==='KeyM'&&e.target.tagName!=='INPUT')admToggle();if(e.code==='Escape')admToggle(false);return;}
   keys[e.code]=1;
   if(state==='play'&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
   if(e.code==='Space'||e.code==='ShiftLeft'||e.code==='ShiftRight')dash();
   if(e.code==='Escape'||e.code==='KeyP')togglePause();
-  if(e.code==='KeyM'){muted=!muted;$('mute').textContent='M · sound '+(muted?'off':'on');}
+  if(e.code==='KeyN'){muted=!muted;$('mute').textContent='N · sound '+(muted?'off':'on');}
+  if(e.code==='KeyM')admToggle();
   if(state==='shop'){const n=+e.key;if(n>=1&&n<=4)buy(n-1);if(e.code==='KeyR')reroll();if(e.code==='Enter'){e.preventDefault();nextWave();}}
   else if(state==='boon'){const n=+e.key;if(n>=1&&n<=offers.length)takeBoon(n-1);}
 });
@@ -894,10 +932,37 @@ function hud(){
 let last=performance.now();
 function loop(now){
   const raw=Math.min(.033,(now-last)/1000);last=now;
-  if(state==='play'||state==='clear'||state==='dying'){let dt=raw;if(hitstop>0){hitstop-=raw;dt=raw*.08}update(dt);hud();}
+  if(state==='play'||state==='clear'||state==='dying'){let dt=raw;if(hitstop>0){hitstop-=raw;dt=raw*.08}const sn=Math.ceil(adm.spd);for(let k=0;k<sn&&(state==='play'||state==='clear'||state==='dying');k++)update(dt*adm.spd/sn);hud();}
   else{time+=raw*.25;for(const g of gw){g.r+=g.sp*raw;g.life-=raw}gw=gw.filter(g=>g.life>0);if(state==='menu'&&Math.random()<raw*1.2)ripple(rnd(-400,400),rnd(-300,300),14,500);}
   render(raw);requestAnimationFrame(loop);
 }
+
+/* ---------- ADMIN PANEL (testing only — remove later) ---------- */
+const adm={god:false,spd:1};
+function admNote(t){$('aNote').textContent=t;clearTimeout(admNote.t);admNote.t=setTimeout(()=>$('aNote').textContent='',2500);}
+function admSync(){for(const i of document.querySelectorAll('#admin [data-s]')){const v=S[i.dataset.s];i.value=Math.round(v*100)/100;}}
+function admToggle(on){const el=$('admin');on=on===undefined?!el.classList.contains('on'):on;el.classList.toggle('on',on);if(on)admSync();else if(document.activeElement)document.activeElement.blur();}
+$('aItem').innerHTML=Object.keys(ITEMS).map(k=>`<option value="${k}">${ITEMS[k].n}</option>`).join('');
+$('aWep').innerHTML=Object.keys(WP).map(k=>`<option value="${k}">${WP[k].n}</option>`).join('');
+const inRun=()=>!['menu','over'].includes(state);
+function admClear(){enemies=[];ebullets=[];spawns=[];rings=[];lasers=[];shells=[];vortexes=[];rifts=[];miniQ=[];}
+$('admin').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;b.blur();const a=b.dataset.a;
+  if(a==='close')return admToggle(false);
+  if(a==='spd1'){adm.spd=1;$('aSpd').value=1;$('aSpdV').textContent='1×';return;}
+  if(a==='god'){adm.god=!adm.god;b.classList.toggle('on',adm.god);b.textContent='God mode: '+(adm.god?'on':'off');return;}
+  if(!inRun())return admNote('Start a run first.');
+  if(a==='wave'){const n=Math.max(1,Math.min(999,+$('aWave').value|0));if(state==='paused')show(null);admClear();wave=n-1;startWave();admNote('Jumped to wave '+n+'.');}
+  else if(a==='skip'){if(state!=='play')return admNote('Only during a wave.');if(bossWave){for(const e of enemies)if(e.boss)kill(e);}else timer=0;}
+  else if(a==='killall'){if(state!=='play')return admNote('Only during a wave.');for(const e of enemies.slice())kill(e);admNote('Cleared the field.');}
+  else if(a==='mini'){if(state!=='play')return admNote('Only during a wave.');const w=wave;wave=Math.max(wave,99);spawnMini();wave=w;}
+  else if(a[0]==='c'){money+=+a.slice(1);if(state==='shop')renderShop(false);admNote('+'+a.slice(1)+' coins.');}
+  else if(a==='heal'){P.hp=S.maxHp;}
+  else if(a==='item'){const k=$('aItem').value;it[k]=(it[k]||0)+1;ITEMS[k].f();renderHudSlots();admSync();admNote(ITEMS[k].n+' ×'+it[k]);}
+  else if(a==='wep'){const k=$('aWep').value,w=weapons.find(x=>x.id===k);if(w)w.lvl++;else weapons.push({id:k,lvl:1,t:.5});renderHudSlots();admNote(WP[k].n+(w?' upgraded':' added'));}
+});
+$('aSpd').addEventListener('input',e=>{adm.spd=+e.target.value;$('aSpdV').textContent=adm.spd+'×';});
+$('aSpd').addEventListener('change',e=>e.target.blur());
+$('admin').addEventListener('change',e=>{const k=e.target.dataset.s;if(!k)return;const v=+e.target.value;if(!isFinite(v))return;S[k]=Math.max(0,v);if(k==='maxHp')P.hp=Math.min(P.hp,S.maxHp)||S.maxHp;e.target.blur();});
 requestAnimationFrame(loop);
 }
 </script>
